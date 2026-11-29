@@ -16,6 +16,7 @@ import { generateTitle } from "../services/generateConversationTitle.service.js"
 import { MCPAdapter } from "@langchain/mcp-adapters";
 import model from "../services/main.service.js";
 import { _Config } from "../config/config.js";
+import { getUserContext, setUserContext } from "../services/memory.tool.js";
 
 const adapter = new MCPAdapter({
   servers: {
@@ -89,10 +90,18 @@ const convesationController = async (req, res) => {
 
     const agent = createAgent({
       model,
-      tools: [...tools],
+      tools: [getUserContext, setUserContext, ...tools],
     });
 
-    const stream = await agent.stream({ messages }, { streamMode: "messages" });
+    const stream = await agent.stream(
+      { messages },
+      {
+        streamMode: "messages",
+        configurable: {
+          userId: id,
+        },
+      },
+    );
 
     for await (const [chunk, metadata] of stream) {
       let text = "";

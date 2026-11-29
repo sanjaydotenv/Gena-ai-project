@@ -1,6 +1,6 @@
 import { ConversationModel } from "../models/conversation.model.js";
 import { MessageModel } from "../models/message.model.js";
-
+import contextModel from "../models/context.model.js";
 /**
  * @param { userId , title }
  * @description create an conversation with userId and title
@@ -65,3 +65,29 @@ export const findConversationByIdAndUser = async (userId, conversationId) => {
     user: userId,
   });
 };
+
+
+
+/**
+ * @function upsertContext
+ * @param {String} context
+ * @param {String} userId
+ * @returns {Promise<Context>}
+ */
+export async function upsertContext(context, userId) {
+    return contextModel.findOneAndUpdate(
+        { user: userId },
+        { context },
+        { upsert: true, new: true }
+    );
+}
+
+
+/**
+ * @function getContextByUserId
+ * @param {String} userId
+ * @returns {Promise<Context>}
+ */
+export async function getContextByUserId(userId) {
+    return await contextModel.findOne({ user: userId });
+}
