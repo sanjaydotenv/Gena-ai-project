@@ -56,4 +56,5 @@ export const _Config = {
   JWT_REFRESH: process.env.JWT_SECRET_REFRESH,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   TAVILY_API_KEY: process.env.TAVILY_API_KEY,
+  COHERE_API_KEY: process.env.COHERE_API_KEY,
 };

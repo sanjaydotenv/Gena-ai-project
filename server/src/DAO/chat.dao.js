@@ -31,7 +31,6 @@ export const findConversationDao = async (userId, conversationId) => {
  */
 
 export const findMessagesByConversation = async (conversationId) => {
-  console.log("IN DAO", conversationId);
   return await MessageModel.find({ conversation: conversationId });
 };
 
