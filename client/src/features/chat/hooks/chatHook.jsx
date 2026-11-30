@@ -99,7 +99,6 @@ const useChatHook = () => {
 
           const data = JSON.parse(event.slice(6));
 
-          console.log(data)
 
           // First response: conversation information
           if (data.conversationId) {
