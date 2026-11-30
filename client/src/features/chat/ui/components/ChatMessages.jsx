@@ -18,11 +18,9 @@ const ChatMessages = ({ messages }) => {
       block: "end",
     });
   }, [messages, aiLatestMessage]);
-  console.log("MESSAGES FROM REDUX:", messages);
 
   return (
     <div className="flex flex-col gap-5 p-4 min-h-118 max-h-[70vh] overflow-y-auto scrollbar-hide">
-
       {messages?.map((msg, index) => {
         const isUser = msg.role === "user";
 
@@ -46,14 +44,11 @@ const ChatMessages = ({ messages }) => {
               <p className="whitespace-pre-wrap">{content}</p>
             ) : (
               <div className="prose prose-invert max-w-none prose-headings:text-white prose-p:text-gray-300 prose-strong:text-white prose-li:text-gray-300 prose-a:text-blue-400">
-
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
                     code({ inline, className, children, ...props }) {
-                      const match = /language-(\w+)/.exec(
-                        className || "",
-                      );
+                      const match = /language-(\w+)/.exec(className || "");
 
                       return !inline && match ? (
                         <SyntaxHighlighter
@@ -110,7 +105,6 @@ const ChatMessages = ({ messages }) => {
                 >
                   {content || ""}
                 </ReactMarkdown>
-
               </div>
             )}
           </div>
