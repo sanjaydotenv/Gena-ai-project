@@ -7,7 +7,7 @@ const chatSlice = createSlice({
     conversations: [],
     messages: [],
     currentConversation: null,
-    aiLatestMessage: null,
+    aiLatestMessage: "",
   },
 
   reducers: {
@@ -21,14 +21,25 @@ const chatSlice = createSlice({
 
     setAllMessagesByConversation: (state, action) => {
       state.messages = action.payload;
+      state.aiLatestMessage = "";
     },
 
     addMessage: (state, action) => {
       state.messages.push(action.payload);
     },
 
+    // Streaming AI response
     setAiLatestMessage: (state, action) => {
       state.aiLatestMessage += action.payload;
+    },
+
+    // Save completed AI response in messages array
+    updateLastAssistantMessage: (state, action) => {
+      const lastMessage = state.messages[state.messages.length - 1];
+
+      if (lastMessage?.role === "assistant") {
+        lastMessage.content = action.payload;
+      }
     },
 
     resetAiLatestMessage: (state) => {
@@ -49,6 +60,7 @@ export const {
   setAllMessagesByConversation,
   addMessage,
   setAiLatestMessage,
+  updateLastAssistantMessage,
   resetAiLatestMessage,
   clearMessages,
 } = chatSlice.actions;

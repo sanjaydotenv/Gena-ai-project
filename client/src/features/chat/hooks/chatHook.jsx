@@ -13,6 +13,7 @@ import {
   setAllMessagesByConversation,
   setCurrentConversation,
   resetAiLatestMessage,
+  updateLastAssistantMessage, // ADD THIS
 } from "../slice/chat.slice";
 
 import { useState } from "react";
@@ -43,88 +44,91 @@ const useChatHook = () => {
 
 
   const handleUserMsgSend = async () => {
-    if (!userMsg.trim()) return;
+  if (!userMsg.trim()) return;
 
-    const content = userMsg;
+  const content = userMsg;
 
-    setUserMsg("")
+  setUserMsg("");
 
-    // Show user message immediately
-    dispatch(
-      addMessage({
-        role: "user",
-        content,
-      }),
+  // 1. Add user message
+  dispatch(
+    addMessage({
+      role: "user",
+      content,
+    })
+  );
+
+  // 2. Reset previous streaming response
+  dispatch(resetAiLatestMessage());
+
+  // 3. Add empty assistant message
+  dispatch(
+    addMessage({
+      role: "assistant",
+      content: "",
+    })
+  );
+
+  try {
+    const response = await handleConversationAPI(
+      content,
+      currentConversation,
+      accessToken
     );
 
-    // Reset AI response
-    dispatch(resetAiLatestMessage());
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
 
-    // Add empty assistant message
-    dispatch(
-      addMessage({
-        role: "assistant",
-        content: "",
-      }),
-    );
+    let buffer = "";
+    let fullResponse = "";
 
-    setUserMsg("");
+    while (true) {
+      const { done, value } = await reader.read();
 
-    try {
-      const response = await handleConversationAPI(
-        content,
-        currentConversation,
-        accessToken,
-      );
+      if (done) break;
 
-      const reader = response.body.getReader();
+      buffer += decoder.decode(value, { stream: true });
 
-      const decoder = new TextDecoder();
+      const events = buffer.split("\n\n");
 
-      let buffer = "";
+      buffer = events.pop() || "";
 
-      while (true) {
-        const { done, value } = await reader.read();
+      for (const event of events) {
+        if (!event.startsWith("data: ")) continue;
 
-        if (done) break;
+        const data = JSON.parse(event.slice(6));
 
-        buffer += decoder.decode(value, { stream: true });
+        // First response: conversation information
+        if (data.conversationId) {
+          const newConversation = {
+            _id: data.conversationId,
+            title: data.title,
+          };
 
-        const events = buffer.split("\n\n");
+          dispatch(setCurrentConversation(newConversation));
 
-        buffer = events.pop() || "";
+          // Don't fetch and overwrite messages during streaming.
+        }
 
-        for (const event of events) {
-          if (!event.startsWith("data: ")) continue;
+        // AI streaming chunks
+        if (data.chunk) {
+          fullResponse += data.chunk;
 
-          const data = JSON.parse(event.slice(6));
-
-
-          // First response: conversation information
-          if (data.conversationId) {
-            const newConversation = {
-              _id: data.conversationId,
-              title: data.title,
-            };
-
-            dispatch(setCurrentConversation(newConversation));
-
-            await handleAllChatConversation();
-          }
-
-          // AI streaming chunks
-          if (data.chunk) {
-            dispatch(setAiLatestMessage(data.chunk));
-          }
+          dispatch(setAiLatestMessage(data.chunk));
         }
       }
-
-      // Save complete AI response in Redux messages
-      // The actual database save is already done by backend.
-    } catch (error) {
-      console.log("Chat Error:", error.message);
     }
-  };
+
+    // 4. Save complete AI response in Redux messages
+    dispatch(updateLastAssistantMessage(fullResponse));
+
+    // 5. Clear temporary streaming response
+    dispatch(resetAiLatestMessage());
+
+  } catch (error) {
+    console.log("Chat Error:", error.message);
+  }
+};
 
   return {
     handleAllChatConversation,

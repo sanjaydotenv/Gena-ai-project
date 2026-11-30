@@ -18,6 +18,7 @@ const ChatMessages = ({ messages }) => {
       block: "end",
     });
   }, [messages, aiLatestMessage]);
+  console.log("MESSAGES FROM REDUX:", messages);
 
   return (
     <div className="flex flex-col gap-5 p-4 min-h-118 max-h-[70vh] overflow-y-auto scrollbar-hide">
